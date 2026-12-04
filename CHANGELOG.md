@@ -2,6 +2,39 @@
 
 本仓库的所有重要变更都记录在此。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
 
+## [0.4.4-compat.4] - 2026-12-04
+
+### Fixed
+- **`TypeError: w.getSnapshot is not a function`**（shell.overlay 再次崩溃，堆栈落在 ui-renderer 的 `bindSnapshotSelector`）：entry 级 hook 是**裸可观察源对象**，不是函数。渲染器执行 `const subscribe = fn => w.subscribe(fn)` / `const getSnapshot = () => w.getSnapshot()`，两个成员都是**脱钩调用**——必须是对象上的真方法，不能是丢失 `this` 的函数引用。
+  - 新增 `createAgentErrorSource(ctx, sessionId)`，返回 `{ getSnapshot(), subscribe() }` 对象，写法对齐官方 `dsh-client-ui-goal` 的 `createGoalActivationSource`。
+  - **绑定只在注册时捕获一次**，不再在渲染/订阅期间调 `ctx.sessions.binding()`（那里不是合法的服务访问点）；无会话时返回惰性源而非抛错，宠物在任何会话打开前也能挂载。
+  - 删除失效的 `createSessionSnapshotHook`。
+  - 测试改为**逐字复刻 `bindSnapshotSelector`** 并用脱钩引用调用 `getSnapshot` / `subscribe`，直接复现并锁死这次线上崩溃。
+
+## [0.4.3-compat.3] - 2026-12-04
+
+### Fixed
+- **`useSessionSnapshot is not a function`**（浏览器实际报错，PetOverlay / BridgeOverlay 均崩）：上一版把 hook 挂到了 `ctx.slots.register(...).inject(...)` 的链式返回值上，但宿主 `SlotRegistry.register()` 返回的是**清理函数** `() => void`，没有链式注册句柄，`inject` 必须作为 `register()` 的**选项字段**声明（与官方 `dsh-client-ui-goal` 的 `inject: sessionId => ({ hooks })` 写法一致）。链式写法导致 `props.useSessionSnapshot` 为 `undefined`，渲染即抛错。
+  - 恢复为 `register({ name, id, order, label, inject: (sessionId) => ({ hooks }) }, Component)`。
+  - 新增防御层 `useAgentError()`：`useSessionSnapshot` 缺失时退化为「无错误」，用恒等 no-op hook 占位以保证 React hook 调用顺序不变——宿主契约再变化也只会少一个错误状态，不会让整个条目崩掉。
+  - 测试桩改为**与宿主完全一致的接口**（`register()` 返回 disposable、`inject` 是选项），并新增「缺少该 prop 时不得抛错」的回归断言。上一版测试桩返回了可链式句柄，掩盖了真实缺陷。
+
+## [0.4.2-compat.2] - 2026-12-04
+
+### Fixed
+- **宠物不显示的根因修复**：`shell.overlay` 是 root 作用域插槽，渲染器给它的 hook 上下文是 slot 级注入（本插件的 `inject()` 不含 `hooks`，因此为 `undefined`）。原来把 `sessionSnapshot` 写成 slot 级 `inject.hooks` 工厂，`bindSlotHookFactories` 会以 `factory(standard, undefined)` 调用它，工厂把它当成 selector 用，抛 `TypeError: selector is not a function`，条目被错误边界捕获后渲染成空占位，宠物永远不出现。
+  - 改为通过 `ctx.slots.register(...).inject((sessionId) => ({ hooks }))` 挂载，工厂签名为 `(source, hookContext)`：有上下文时返回 `hookContext(source)`，否则回落到插件自带的 `useSessionSnapshot`；同时 `binding()` 每次读取时才调用，晚出现的会话也能被接上。
+  - `test/client-contract.test.mjs` 改为模拟真实注册链 `register().inject()`，并断言 hook 工厂能产出可用的 Hook。
+
+## [0.4.1-compat.1] - 2026-12-04
+
+### Fixed
+- **适配 DSH 0.2.x**（本地 fork，非上游发布）：原 0.4.0 声明 `dsh-client-runtime` / `dsh-client-ui-slots` 为 `^0.1.0-rc.6` 的 peer，在本机 DSH 0.2.2-rc.1 上被插件管理器判定为 `incompatible-version` 并禁用。
+  - 清单改为声明 `engines.dsh: ^0.2.2-rc.1`，移除两个已并入运行时的旧 client 包 peer；`@deepseek-ai/cordis` 放宽到 `^4.1.0`，`react` 保持为唯一运行时 peer。
+  - 浏览器半改走 0.2.x 的 slot 标准 kit：`useSessions`（会话列表）与 `useSessionStatus`（running / pendingInteraction / completionUnread）取自 root roster；不再把 `sessionsService` 当作自定义 prop 传进组件。
+  - 「当前会话」改按 `retainedBy.mainView > 0` 推导（0.2.x 的会话列表没有 `current` 字段）；`lastAgentError` 改由条目级 `inject.hooks` 工厂订阅 session face，错误变化能触发重渲染。
+  - `test/client-contract.test.mjs` 同步为 0.2.x 契约：断言 `inject.hooks.sessionSnapshot`、`currentSessionIdOf` 推导规则，且不再出现 `sessionsService` / `useSessions` 等注入 prop 名。
+
 ## [0.4.0] - 2026-08-18
 
 ### Added
