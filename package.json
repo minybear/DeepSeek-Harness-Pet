@@ -1,7 +1,7 @@
 {
   "name": "@minybear/dsh-pet",
   "description": "Codex-style desktop pet for the DSH web GUI: a floating animated sprite driven by the agent's running state",
-  "version": "0.4.0",
+  "version": "0.4.4-compat.4",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -22,7 +22,8 @@
     },
     "client": {
       "inject": [
-        "@deepseek-ai/dsh-client-runtime"
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-renderer"
       ],
       "platform": "web"
     }
@@ -45,11 +46,12 @@
     "tamagotchi"
   ],
   "dependencies": {},
+  "engines": {
+    "dsh": "^0.2.2-rc.1"
+  },
   "peerDependencies": {
     "react": "^18.2.0",
-    "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-client-runtime": "^0.1.0-rc.6",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.1.0-rc.6"
+    "@deepseek-ai/cordis": "^4.1.0"
   },
   "scripts": {
     "test": "node test/pet-core.test.mjs && node test/client-contract.test.mjs && node test/parity.test.mjs && node test/wave.test.mjs",
