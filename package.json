@@ -1,7 +1,7 @@
 {
   "name": "@minybear/dsh-pet",
   "description": "Codex-style desktop pet for the DSH web GUI: a floating animated sprite driven by the agent's running state",
-  "version": "0.4.4-compat.4",
+  "version": "0.5.3-compat.8",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -54,11 +54,12 @@
     "@deepseek-ai/cordis": "^4.1.0"
   },
   "scripts": {
-    "test": "node test/pet-core.test.mjs && node test/client-contract.test.mjs && node test/parity.test.mjs && node test/wave.test.mjs",
+    "test": "node test/pet-core.test.mjs && node test/client-contract.test.mjs && node test/parity.test.mjs && node test/wave.test.mjs && node test/roam.test.mjs",
     "test:core": "node test/pet-core.test.mjs",
     "test:client": "node test/client-contract.test.mjs",
     "test:parity": "node test/parity.test.mjs",
     "test:wave": "node test/wave.test.mjs",
+    "test:roam": "node test/roam.test.mjs",
     "render-atlas": "node scripts/render-atlas.mjs",
     "verify-install": "node scripts/verify-install.mjs"
   },
