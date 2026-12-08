@@ -276,6 +276,47 @@ assert.ok(roam, 'client must export the roam helpers for testing');
   assert.ok(p.top >= 38, `panel clears the overlay origin (top=${p.top})`);
 }
 
+// --- REGRESSION: the settings panel must not cover the action row ----------
+// The panel is mounted inside the menu subtree, and used to inherit the exact
+// same left/top/z-index as the menu — so it painted over 🍗/🎾/⚙ and the pet
+// appeared to lose its feed/play buttons.
+{
+  const W = 1200;
+  const H = 800;
+  const PW = 96;
+  const PH = 104;
+  const MENU_W = 216;
+  const settingsW = 216;
+  const layer = { left: 0, top: 0 };
+  for (const pet of [
+    { x: 0, y: 400, name: 'left edge' },
+    { x: W - PW, y: 400, name: 'right edge' },
+    { x: (W - PW) / 2, y: H - PH, name: 'bottom centre' },
+  ]) {
+    const p = roam.placeFloatingPanel({
+      pos: { x: pet.x, y: pet.y }, petW: PW, petH: PH,
+      layerOffset: layer, boundsW: W, boundsH: H,
+    });
+    // Two distinct rectangles: the settings panel must not sit on the menu.
+    const overlapsMenu = p.settingsLeft < p.left + MENU_W
+      && p.settingsLeft + settingsW > p.left
+      && Math.abs(p.settingsTop - p.top) === 0;
+    assert.ok(!overlapsMenu, `${pet.name}: settings panel is offset from the menu`);
+    // …and it still has to be on screen whenever it was moved aside.
+    if (p.settingsLeft !== p.left) {
+      assert.ok(p.settingsLeft >= 0, `${pet.name}: settings panel left on screen`);
+      assert.ok(p.settingsLeft + settingsW <= W, `${pet.name}: settings panel right on screen`);
+    }
+  }
+
+  // With room on both sides, the panel opens beside the menu, not on top of it.
+  const roomy = roam.placeFloatingPanel({
+    pos: { x: 400, y: 400 }, petW: PW, petH: PH,
+    layerOffset: layer, boundsW: W, boundsH: H,
+  });
+  assert.notEqual(roomy.settingsLeft, roomy.left, 'settings opens beside the menu in open space');
+}
+
 // --- jumpRope feeds the state machine as "jumping" -------------------------
 {
   const pet = mod.__petCore;

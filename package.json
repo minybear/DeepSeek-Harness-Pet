@@ -1,7 +1,7 @@
 {
   "name": "@minybear/dsh-pet",
   "description": "Codex-style desktop pet for the DSH web GUI: a floating animated sprite driven by the agent's running state",
-  "version": "0.5.3-compat.8",
+  "version": "0.5.4-compat.9",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
