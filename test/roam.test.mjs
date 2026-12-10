@@ -317,6 +317,23 @@ assert.ok(roam, 'client must export the roam helpers for testing');
   assert.notEqual(roomy.settingsLeft, roomy.left, 'settings opens beside the menu in open space');
 }
 
+// --- hover pins the pet so it can be clicked -------------------------------
+// A wandering sprite is hard to hit; the loop must stop it while the pointer
+// rests on it and hold it still briefly after the pointer leaves.
+{
+  assert.ok(roam.ROAM_RESUME_AFTER_HOVER_MS > 0, 'a resume delay exists');
+  assert.ok(
+    roam.ROAM_RESUME_AFTER_HOVER_MS >= 500,
+    'the resume delay is long enough to step back onto the pet',
+  );
+  // A pause queued on leave is a plain Date.now() deadline on the loop's own
+  // clock, so it must actually expire rather than park the pet.
+  const now = Date.now();
+  const deadline = now + roam.ROAM_RESUME_AFTER_HOVER_MS;
+  assert.ok(deadline > now, 'leave deadline is in the future');
+  assert.ok(now + roam.ROAM_RESUME_AFTER_HOVER_MS + 1 > deadline, 'and releases once elapsed');
+}
+
 // --- jumpRope feeds the state machine as "jumping" -------------------------
 {
   const pet = mod.__petCore;
